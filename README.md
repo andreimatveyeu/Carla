@@ -26,6 +26,40 @@ In experimental phase / work in progress:
 
 Carla is also available as an LV2 plugin and VST2 plugin.
 
+Multiple patchbay outputs (JACK)
+--------------------------------
+
+When running as a standalone JACK client in Patchbay mode, Carla exposes a stereo
+pair of audio ports to JACK by default (`audio-in1`/`audio-in2` and
+`audio-out1`/`audio-out2`). This can be raised to an arbitrary number of ports so
+that individual modules inside the patchbay can be routed to separate JACK outputs.
+
+The port counts are read from two environment variables at startup:
+
+* `CARLA_PATCHBAY_AUDIO_OUTS` — number of audio output ports
+* `CARLA_PATCHBAY_AUDIO_INS` — number of audio input ports
+
+Both default to `2` and are clamped to the range `2`–`64`. For example, to start
+Carla with 6 outputs (and the default 2 inputs):
+
+```sh
+CARLA_PATCHBAY_AUDIO_OUTS=6 Carla
+```
+
+This registers JACK ports `audio-out1` through `audio-out6` (the first two keep
+their usual names, so existing connections and saved projects keep working). The
+extra ports appear on the *Audio Output* node in the patchbay canvas and as regular
+JACK ports that other clients can connect to. Only `audio-out1`/`audio-out2` are
+auto-connected to the system playback ports; the additional outputs are left free
+for manual routing.
+
+Notes:
+
+* This applies to **Patchbay** mode only (not Rack mode) when using the JACK driver.
+* Reopen a project with the same variables set — connections to the extra ports
+  (`audio-out3` and above) are dropped if Carla is started with fewer ports than the
+  project expects.
+
 Screenshot
 ----------
 

@@ -1565,8 +1565,8 @@ public:
             {
                 fRackAudioIns  = getEnvAudioPortCount("CARLA_PATCHBAY_AUDIO_INS");
                 fRackAudioOuts = getEnvAudioPortCount("CARLA_PATCHBAY_AUDIO_OUTS");
-                rackAudioInNames  = getEnvAudioPortNames("CARLA_PATCHBAY_AUDIO_IN_NAMES");
-                rackAudioOutNames = getEnvAudioPortNames("CARLA_PATCHBAY_AUDIO_OUT_NAMES");
+                getEnvAudioPortNames("CARLA_PATCHBAY_AUDIO_IN_NAMES",  rackAudioInNames);
+                getEnvAudioPortNames("CARLA_PATCHBAY_AUDIO_OUT_NAMES", rackAudioOutNames);
             }
             else
             {
@@ -3679,16 +3679,16 @@ private:
         return 2;
     }
 
-    // read comma-separated, human-friendly port names from the environment (e.g. "nam_l,nam_r,raw_l,raw_r");
-    // empty/missing entries are stored as empty strings so callers can fall back to the default naming
-    static CarlaStringList getEnvAudioPortNames(const char* const envVar) noexcept
+    // read comma-separated, human-friendly port names from the environment (e.g. "nam_l,nam_r,raw_l,raw_r")
+    // into the (owning) list; empty/missing entries are stored as empty strings so callers can fall back to
+    // the default naming. The list is filled in place because CarlaStringList's copy-assignment operator only
+    // supports non-owning lists, so returning by value and assigning would silently drop all entries.
+    static void getEnvAudioPortNames(const char* const envVar, CarlaStringList& names) noexcept
     {
-        CarlaStringList names;
-
         const char* const value = std::getenv(envVar);
 
         if (value == nullptr)
-            return names;
+            return;
 
         char token[STR_MAX];
         std::size_t tlen = 0;
@@ -3718,8 +3718,6 @@ private:
                 token[tlen++] = *s;
             }
         }
-
-        return names;
     }
 
     // return the i-th name from the list, or nullptr if out of range (avoids getAt's out-of-range assert)

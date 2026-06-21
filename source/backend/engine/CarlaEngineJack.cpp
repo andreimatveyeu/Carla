@@ -1559,10 +1559,14 @@ public:
         if (opts.processMode == ENGINE_PROCESS_MODE_CONTINUOUS_RACK || opts.processMode == ENGINE_PROCESS_MODE_PATCHBAY)
         {
             // rack mode is always stereo; patchbay mode allows an arbitrary number of audio ports
+            CarlaStringList rackAudioInNames, rackAudioOutNames;
+
             if (opts.processMode == ENGINE_PROCESS_MODE_PATCHBAY)
             {
                 fRackAudioIns  = getEnvAudioPortCount("CARLA_PATCHBAY_AUDIO_INS");
                 fRackAudioOuts = getEnvAudioPortCount("CARLA_PATCHBAY_AUDIO_OUTS");
+                rackAudioInNames  = getEnvAudioPortNames("CARLA_PATCHBAY_AUDIO_IN_NAMES");
+                rackAudioOutNames = getEnvAudioPortNames("CARLA_PATCHBAY_AUDIO_OUT_NAMES");
             }
             else
             {
@@ -1576,7 +1580,15 @@ public:
             for (uint32_t i=0; i < fRackAudioIns; ++i)
             {
                 char portName[STR_MAX];
-                std::snprintf(portName, STR_MAX-1, "audio-in%u", i+1);
+                const char* const customName = getAudioPortNameAt(rackAudioInNames, i);
+                if (customName != nullptr && customName[0] != '\0')
+                {
+                    std::strncpy(portName, customName, STR_MAX-1);
+                }
+                else
+                {
+                    std::snprintf(portName, STR_MAX-1, "audio-in%u", i+1);
+                }
                 portName[STR_MAX-1] = '\0';
                 fRackAudioInPorts[i] = jackbridge_port_register(fClient, portName, JACK_DEFAULT_AUDIO_TYPE, JackPortIsInput, 0);
             }
@@ -1584,7 +1596,15 @@ public:
             for (uint32_t i=0; i < fRackAudioOuts; ++i)
             {
                 char portName[STR_MAX];
-                std::snprintf(portName, STR_MAX-1, "audio-out%u", i+1);
+                const char* const customName = getAudioPortNameAt(rackAudioOutNames, i);
+                if (customName != nullptr && customName[0] != '\0')
+                {
+                    std::strncpy(portName, customName, STR_MAX-1);
+                }
+                else
+                {
+                    std::snprintf(portName, STR_MAX-1, "audio-out%u", i+1);
+                }
                 portName[STR_MAX-1] = '\0';
                 fRackAudioOutPorts[i] = jackbridge_port_register(fClient, portName, JACK_DEFAULT_AUDIO_TYPE, JackPortIsOutput, 0);
             }
@@ -3657,6 +3677,57 @@ private:
             return static_cast<uint32_t>(ivalue);
         }
         return 2;
+    }
+
+    // read comma-separated, human-friendly port names from the environment (e.g. "nam_l,nam_r,raw_l,raw_r");
+    // empty/missing entries are stored as empty strings so callers can fall back to the default naming
+    static CarlaStringList getEnvAudioPortNames(const char* const envVar) noexcept
+    {
+        CarlaStringList names;
+
+        const char* const value = std::getenv(envVar);
+
+        if (value == nullptr)
+            return names;
+
+        char token[STR_MAX];
+        std::size_t tlen = 0;
+
+        for (const char* s = value;; ++s)
+        {
+            if (*s == ',' || *s == '\0')
+            {
+                // trim trailing whitespace
+                while (tlen > 0 && (token[tlen-1] == ' ' || token[tlen-1] == '\t'))
+                    --tlen;
+                token[tlen] = '\0';
+
+                // trim leading whitespace
+                const char* start = token;
+                while (*start == ' ' || *start == '\t')
+                    ++start;
+
+                names.append(start);
+                tlen = 0;
+
+                if (*s == '\0')
+                    break;
+            }
+            else if (tlen < STR_MAX-1)
+            {
+                token[tlen++] = *s;
+            }
+        }
+
+        return names;
+    }
+
+    // return the i-th name from the list, or nullptr if out of range (avoids getAt's out-of-range assert)
+    static const char* getAudioPortNameAt(const CarlaStringList& names, const uint32_t index) noexcept
+    {
+        if (index >= names.count())
+            return nullptr;
+        return names.getAt(index);
     }
 
     // free the heap-allocated audio port arrays (ports themselves are owned by the jack client)

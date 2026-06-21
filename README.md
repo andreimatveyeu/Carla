@@ -53,6 +53,28 @@ JACK ports that other clients can connect to. Only `audio-out1`/`audio-out2` are
 auto-connected to the system playback ports; the additional outputs are left free
 for manual routing.
 
+Human-friendly port names
+-------------------------
+
+By default the ports are simply numbered, which is awkward when routing many of
+them. The names can be overridden with two more environment variables, each a
+comma-separated list applied positionally to the ports:
+
+* `CARLA_PATCHBAY_AUDIO_OUT_NAMES` — names for the audio output ports
+* `CARLA_PATCHBAY_AUDIO_IN_NAMES` — names for the audio input ports
+
+An empty or missing entry falls back to the default `audio-out%u` / `audio-in%u`
+name for that port, and surplus names (beyond the configured count) are ignored.
+For example, four outputs named for a dual NAM + raw routing:
+
+```sh
+CARLA_PATCHBAY_AUDIO_OUTS=4 \
+CARLA_PATCHBAY_AUDIO_OUT_NAMES=nam_l,nam_r,raw_l,raw_r Carla
+```
+
+This registers JACK ports `nam_l`, `nam_r`, `raw_l` and `raw_r` instead of
+`audio-out1`–`audio-out4`.
+
 Notes:
 
 * This applies to **Patchbay** mode only (not Rack mode) when using the JACK driver.
